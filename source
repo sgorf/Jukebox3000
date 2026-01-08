@@ -1,0 +1,54 @@
+#include <SoftwareSerial.h>
+#include <DFRobotDFPlayerMini.h>
+
+SoftwareSerial mySerial(2, 3); // RX, TX  (DFPlayer)
+DFRobotDFPlayerMini myDFPlayer;
+
+// Button pins
+const int buttonPins[4] = {4, 5, 6, 7}; // button inputs
+
+// State tracking
+bool isPlaying[4] = {false, false, false, false};
+bool lastButtonState[4] = {HIGH, HIGH, HIGH, HIGH}; // internal pull-up default HIGH
+
+void setup() {
+  Serial.begin(115200);
+  mySerial.begin(9600);
+
+  if (!myDFPlayer.begin(mySerial)) {
+    Serial.println("DFPlayer init failed!"); // serial troubleshooting
+    while (true);
+  }
+
+  myDFPlayer.volume(30);
+  Serial.println("DFPlayer ready!");
+
+  // Setup buttons with internal pull-ups
+  for (int i = 0; i < 4; i++) {
+    pinMode(buttonPins[i], INPUT_PULLUP);
+  }
+}
+
+void loop() {
+  for (int i = 0; i < 4; i++) {
+    bool currentState = digitalRead(buttonPins[i]);
+
+    // detect button press (from HIGH to LOW)
+    if (lastButtonState[i] == HIGH && currentState == LOW) {
+      if (!isPlaying[i]) {
+        Serial.print("Playing sound ");
+        Serial.println(i + 1);
+        myDFPlayer.playMp3Folder(i + 1); // play /mp3/000X.mp3
+        isPlaying[i] = true;
+      } else {
+        Serial.print("Stopping sound ");
+        Serial.println(i + 1);
+        myDFPlayer.stop(); // stops current playback
+        isPlaying[i] = false;
+      }
+      delay(200); // debounce
+    }
+
+    lastButtonState[i] = currentState;
+  }
+}
